@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart PHM</title>
+<style>
+  body { font-family: sans-serif; margin: 0; padding: 14px; background: #f2f6f5; color: #222; }
+  h2 { margin: 0 0 12px 0; background: #00796b; color: #fff; padding: 12px; border-radius: 8px; font-size: 19px; text-align: center; }
+  .sub { font-size: 12px; font-weight: normal; display: block; margin-top: 3px; opacity: 0.92; }
+  .row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  button { flex: 1; min-width: 125px; padding: 10px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
+  .btn-green { background: #00796b; color: #fff; }
+  .btn-blue { background: #1976d2; color: #fff; }
+  .btn-gray { background: #cfd8dc; color: #222; }
+  .btn-export { background: #2e7d32; color: #fff; }
+  .btn-warn { background: #ef6c00; color: #fff; }
+  .btn-dark { background: #37474f; color: #fff; }
+  .btn-purple { background: #5e35b1; color: #fff; }
+  .btn-small { flex: none; padding: 6px 10px; font-size: 12px; border-radius: 5px; }
+  .box { background: #fff; padding: 14px; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+  label { display: block; font-size: 13px; font-weight: bold; margin-top: 8px; margin-bottom: 4px; }
+  input, select, textarea { width: 100%; padding: 9px; border: 1px solid #aaa; border-radius: 6px; font-size: 15px; box-sizing: border-box; font-family: inherit; }
+  textarea { min-height: 75px; font-size: 13px; }
+  .item { background: #fff; border-left: 4px solid #00796b; padding: 10px; border-radius: 6px; margin-bottom: 8px; border-top: 1px solid #eceff1; border-right: 1px solid #eceff1; border-bottom: 1px solid #eceff1; }
+  .item-baby { border-left-color: #1976d2; }
+  .risk { border-left-color: #d32f2f; background: #fff5f5; }
+  .thriposha-high { display: inline-block; background: #ffebee; color: #c62828; border: 1px solid #ef9a9a; padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; margin-top: 5px; }
+  .thriposha-ok { display: inline-block; background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; margin-top: 5px; }
+  .upcoming-box { background: #f1f8e9; border: 1px solid #c5e1a5; border-radius: 6px; padding: 7px 9px; margin-top: 7px; font-size: 12.5px; color: #33691e; }
+  .preview-box { background: #e3f2fd; color: #0d47a1; padding: 9px; border-radius: 6px; font-size: 13px; margin-top: 8px; }
+  .ocr-box { background: #f3e5f5; border: 1px solid #ce93d8; padding: 10px; border-radius: 8px; margin-top: 10px; margin-bottom: 10px; }
+  .milestone-box { background: #e0f2f1; border: 1px solid #80cbc4; padding: 12px; border-radius: 8px; margin-bottom: 12px; }
+  .cluster-card { background: #fff; border: 1px solid #b2dfdb; border-left: 4px solid #00695c; border-radius: 6px; padding: 9px 11px; margin-top: 8px; }
+  .cluster-title { font-weight: bold; color: #004d40; font-size: 13.5px; margin-bottom: 4px; }
+  .cluster-child { font-size: 13px; padding: 3px 0; border-bottom: 1px dashed #e0e0e0; }
+  .cluster-child:last-child { border-bottom: none; }
+  .thumb { max-width: 150px; max-height: 120px; border-radius: 6px; border: 1px solid #ccc; margin-top: 6px; display: none; }
+  .lock-screen { max-width: 420px; margin: 30px auto; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); text-align: center; display: none; }
+</style>
+</head>
+<body>
+
+<div id="lockScreen" class="lock-screen">
+  <h3 style="margin-top:0; color:#00796b;">🔐 Smart PHM Lock</h3>
+  <p style="font-size:13px; color:#555;">ඇප් එකට ඇතුළු වීමට ඔබේ PIN මුරපදය ඇතුළත් කරන්න.</p>
+  <input type="password" id="unlockPinInput" inputmode="numeric" placeholder="PIN අංකය" style="text-align:center; letter-spacing:4px;">
+  <br><br>
+  <button type="button" class="btn-green" style="width:100%;" onclick="unlockApp()">Unlock කරන්න</button>
+  <p id="lockMsg" style="color:#c62828; font-size:12px; margin-top:8px;"></p>
+</div>
+
+<div id="mainApp">
+  <h2>
+    Smart PHM
+    <span class="sub">මව්වරුන්ගේ ලේඛනය, ළමා බර සටහන, වයස් කුලක සහ ත්‍රිපෝෂ නිර්දේශය</span>
+  </h2>
+
+  <div class="box">
+    <strong>මව්වරු:</strong> <span id="cMothers">0</span> |
+    <strong>අවදානම්:</strong> <span id="cRisk">0</span> |
+    <strong>ළමයින්:</strong> <span id="cBabies">0</span> |
+    <strong>ත්‍රිපෝෂ ප්‍රමුඛ:</strong> <span id="cThriposha">0</span>
+  </div>
+
+  <div class="row">
+    <button type="button" class="btn-dark btn-small" onclick="togglePinPanel()">🔐 PIN සැකසුම්</button>
+    <button type="button" class="btn-warn btn-small" onclick="lockAppNow()">🔒 Lock</button>
+    <button type="button" class="btn-export btn-small" onclick="exportBackupJSON()">💾 Backup බාගන්න</button>
+    <button type="button" class="btn-blue btn-small" onclick="triggerRestore()">📂 Restore</button>
+    <input type="file" id="restoreFileInput" accept=".json,application/json" style="display:none;" onchange="handleRestoreFile(event)">
+  </div>
+
+  <div id="pinPanel" class="box" style="display:none;">
+    <h3 style="margin-top:0;">PIN මුරපද සැකසුම්</h3>
+    <p id="pinStatusText" style="font-size:13px; color:#444;"></p>
+    <label>නව PIN අංකය (අවම ඉලක්කම් 4)</label>
+    <input type="password" id="newPinInput" inputmode="numeric" maxlength="10" placeholder="උදා: 1234">
+    <div class="row" style="margin-top:10px;">
+      <button type="button" class="btn-green" onclick="saveNewPin()">PIN සුරකින්න</button>
+      <button type="button" class="btn-gray" onclick="clearPin()">PIN ඉවත් කරන්න</button>
+    </div>
+  </div>
+
+  <div class="row">
+    <button type="button" class="btn-green" onclick="showPanel('mList')">මව්වරුන්ගේ ලේඛනය</button>
+    <button type="button" class="btn-gray" onclick="openMotherForm()">+ නව මවක්</button>
+  </div>
+
+  <div class="row">
+    <button type="button" class="btn-blue" onclick="showPanel('bList')">ළමා බර / ත්‍රිපෝෂ</button>
+    <button type="button" class="btn-gray" onclick="openBabyForm()">+ නව ළමයෙක්</button>
+  </div>
+
+  <div id="view-mList" class="box">
+    <div class="row" style="align-items:center; margin-bottom:8px;">
+      <h3 style="margin:0; flex:1;">ගර්භණී මව්වරුන්ගේ ලේඛනය</h3>
+      <button type="button" class="btn-export btn-small" onclick="exportMothersCSV()">CSV බාගන්න</button>
+    </div>
+    <div id="mListContainer"></div>
+  </div>
+
+  <div id="view-mAdd" class="box" style="display:none;">
+    <h3 id="mFormTitle">නව ගර්භණී මවක් ඇතුළත් කරන්න</h3>
+
+    <div class="ocr-box">
+      <strong>📷 ගර්භණී සටහන් පතේ ෆොටෝව & සටහන්</strong><br>
+      <small>ෆොටෝව ගෙන/තෝරා Attach කරන්න; අවශ්‍ය සිංහල/ඉංග්‍රීසි සටහන් පහළ කොටුවේ ලියා/සංශෝධනය කරන්න.</small>
+      <div class="row" style="margin-top:8px; margin-bottom:4px;">
+        <button type="button" class="btn-purple btn-small" onclick="triggerScan('mother')">📷 ෆොටෝව ගන්න / තෝරන්න</button>
+        <input type="file" id="mScanInput" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoAttach(event, 'mother')">
+      </div>
+      <div id="mScanStatus" style="font-size:12px; color:#4a148c; font-weight:bold;"></div>
+      <img id="mThumbPreview" class="thumb" alt="Mother Card Preview">
+      <label style="margin-top:8px;">සටහන් පතේ අමතර විස්තර (සිංහල / English - සංශෝධනය කළ හැක)</label>
+      <textarea id="mOcrText" placeholder="සටහන් පතේ විස්තර මෙහි ඇතුළත් කරන්න හෝ සංශෝධනය කරන්න..."></textarea>
+    </div>
+
+    <label>නම *</label>
+    <input type="text" id="mName" placeholder="මවගේ නම">
+
+    <label>ලිපිනය *</label>
+    <input type="text" id="mAddr" placeholder="ලිපිනය / වසම">
+
+    <label>දුරකථන අංකය *</label>
+    <input type="tel" id="mPhone" placeholder="0771234567">
+
+    <label>අවසන් ඔසප් දිනය (LMP) *</label>
+    <input type="date" id="mLmp">
+
+    <label>අවදානම් මට්ටම</label>
+    <select id="mRisk">
+      <option value="Normal">සාමාන්‍ය</option>
+      <option value="High">අධි අවදානම් (High Risk)</option>
+    </select>
+
+    <label>ඊළඟ සායන දිනය *</label>
+    <input type="date" id="mClinic">
+
+    <br><br>
+    <div class="row">
+      <button type="button" class="btn-green" onclick="saveMother()">සුරකින්න (Save)</button>
+      <button type="button" class="btn-gray" onclick="showPanel('mList')">අවලංගු කරන්න</button>
+    </div>
+  </div>
+
+  <div id="view-bList" class="box" style="display:none;">
+    <div class="row" style="align-items:center; margin-bottom:8px;">
+      <h3 style="margin:0; flex:1;">ළමයින්ගේ බර සටහන & ත්‍රිපෝෂ</h3>
+      <button type="button" class="btn-export btn-small" onclick="exportBabiesCSV()">CSV බාගන්න</button>
+    </div>
+
+    <div class="milestone-box">
+      <strong>📅 සායන / ඉලක්ක දිනයට වයස් සම්පූර්ණ වන ළමයින්ගේ කුලක</strong><br>
+      <small>තෝරන දිනයට මාස 2–12, අවු. 1 මාස 03/06/09/12, සහ අවු. 03/04/05 සම්පූර්ණ වන දරුවන් වෙන වෙනම පෙන්වයි.</small>
+      <div class="row" style="margin-top:8px; margin-bottom:6px;">
+        <div style="flex:1; min-width:150px;">
+          <label style="margin-top:0;">සායන දිනය</label>
+          <input type="date" id="milestoneTargetDate" onchange="renderMilestoneClusters()">
+        </div>
+        <div style="flex:1; min-width:150px;">
+          <label style="margin-top:0;">වයස් කාණ්ඩය (Filter)</label>
+          <select id="milestoneFilter" onchange="renderMilestoneClusters()">
+            <option value="ALL">සියලුම වයස් කුලක</option>
+            <option value="2">මාස 2</option>
+            <option value="3">මාස 3</option>
+            <option value="4">මාස 4</option>
+            <option value="5">මාස 5</option>
+            <option value="6">මාස 6</option>
+            <option value="7">මාස 7</option>
+            <option value="8">මාස 8</option>
+            <option value="9">මාස 9</option>
+            <option value="10">මාස 10</option>
+            <option value="11">මාස 11</option>
+            <option value="12">මාස 12</option>
+            <option value="15">අවුරුද්දයි මාස 03</option>
+            <option value="18">අවුරුද්දයි මාස 06</option>
+            <option value="21">අවුරුද්දයි මාස 09</option>
+            <option value="24">අවුරුද්දයි මාස 12</option>
+            <option value="36">අවු03</option>
+            <option value="48">අවු04</option>
+            <option value="60">අවු05</option>
+          </select>
+        </div>
+      </div>
+      <div id="milestoneClustersContainer"></div>
+    </div>
+
+    <div id="bListContainer"></div>
+  </div>
+
+  <div id="view-bAdd" class="box" style="display:none;">
+    <h3 id="bFormTitle">නව ළමයෙක් ඇතුළත් කරන්න</h3>
+
+    <div class="ocr-box">
+      <strong>📷 ළමා වර්ධන සටහන් පතේ (CHDR) ෆොටෝව & සටහන්</strong><br>
+      <small>ෆොටෝව ගෙන/තෝරා Attach කරන්න; අවශ්‍ය සිංහල/ඉංග්‍රීසි සටහන් පහළ කොටුවේ ලියා/සංශෝධනය කරන්න.</small>
+      <div class="row" style="margin-top:8px; margin-bottom:4px;">
+        <button type="button" class="btn-purple btn-small" onclick="triggerScan('baby')">📷 ෆොටෝව ගන්න / තෝරන්න</button>
+        <input type="file" id="bScanInput" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoAttach(event, 'baby')">
+      </div>
+      <div id="bScanStatus" style="font-size:12px; color:#4a148c; font-weight:bold;"></div>
+      <img id="bThumbPreview" class="thumb" alt="CHDR Preview">
+      <label style="margin-top:8px;">CHDR සටහන් පතේ විස්තර (සිංහල / English - සංශෝධනය කළ හැක)</label>
+      <textarea id="bOcrText" placeholder="CHDR සටහන් පතේ විස්තර මෙහි ඇතුළත් කරන්න හෝ සංශෝධනය කරන්න..."></textarea>
+    </div>
+
+    <label>ළමයාගේ නම *</label>
+    <input type="text" id="bName" placeholder="ළමයාගේ නම">
+
+    <label>මවගේ නම *</label>
+    <input type="text" id="bMother" placeholder="මවගේ නම">
+
+    <label>උපන් දිනය *</label>
+    <input type="date" id="bDob">
+
+    <label>පසුගිය මාසයේ බර (kg) *</label>
+    <input type="number" step="0.01" id="bPrevWeight" placeholder="උදා: 5.4" oninput="previewThriposha()">
+
+    <label>වත්මන් බර (kg) *</label>
+    <input type="number" step="0.01" id="bCurrWeight" placeholder="උදා: 5.3" oninput="previewThriposha()">
+
+    <div id="bPreview" class="preview-box" style="display:none;"></div>
+
+    <label>උස (cm) *</label>
+    <input type="number" step="0.1" id="bHeight" placeholder="උදා: 62">
+
+    <label>ඊළඟ එන්නත / සායනය *</label>
+    <input type="text" id="bVac" placeholder="උදා: Pentavalent 2 / බර කිරුම්">
+
+    <label>ඊළඟ එන්නත් / සායන දිනය *</label>
+    <input type="date" id="bVacDate">
+
+    <br><br>
+    <div class="row">
+      <button type="button" class="btn-blue" onclick="saveBaby()">ළමා දත්ත සුරකින්න</button>
+      <button type="button" class="btn-gray" onclick="showPanel('bList')">අවලංගු කරන්න</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  var mothers = [];
+  var babies = [];
+  var savedPin = "";
+  var editingMotherIndex = -1;
+  var editingBabyIndex = -1;
+  var currentScanPhotoData = "";
+  var mem = {};
+
+  var MILESTONES = [
+    { months: 2, label: "මාස 2" },
+    { months: 3, label: "මාස 3" },
+    { months: 4, label: "මාස 4" },
+    { months: 5, label: "මාස 5" },
+    { months: 6, label: "මාස 6" },
+    { months: 7, label: "මාස 7" },
+    { months: 8, label: "මාස 8" },
+    { months: 9, label: "මාස 9" },
+    { months: 10, label: "මාස 10" },
+    { months: 11, label: "මාස 11" },
+    { months: 12, label: "මාස 12" },
+    { months: 15, label: "අවුරුද්දයි මාස 03" },
+    { months: 18, label: "අවුරුද්දයි මාස 06" },
+    { months: 21, label: "අවුරුද්දයි මාස 09" },
+    { months: 24, label: "අවුරුද්දයි මාස 12" },
+    { months: 36, label: "අවු03" },
+    { months: 48, label: "අවු04" },
+    { months: 60, label: "අවු05" }
+  ];
+
+  function getStore(k) {
+    try { return window.localStorage.getItem(k); } catch (e) { return mem[k] || null; }
+  }
+  function setStore(k, v) {
+    mem[k] = v;
+    try { window.localStorage.setItem(k, v); } catch (e) {}
+  }
+  function remStore(k) {
+    delete mem[k];
+    try { window.localStorage.removeItem(k); } catch (e) {}
+  }
+
+  function formatDateYMD(year, monthIndex0, day) {
+    var lastDay = new Date(year, monthIndex0 + 1, 0).getDate();
+    var clampedDay = Math.min(day, lastDay);
+    var m = String(monthIndex0 + 1).padStart(2, "0");
+    var d = String(clampedDay).padStart(2, "0");
+    return year + "-" + m + "-" + d;
+  }
+
+  function getMilestoneDateStr(dobStr, addMonths) {
+    if (!dobStr) return "";
+    var parts = dobStr.split("-");
+    if (parts.length !== 3) return "";
+    var by = parseInt(parts[0], 10);
+    var bm0 = parseInt(parts[1], 10) - 1;
+    var bd = parseInt(parts[2], 10);
+    if (isNaN(by) || isNaN(bm0) || isNaN(bd)) return "";
+    var totalMonths = bm0 + addMonths;
+    var ty = by + Math.floor(totalMonths / 12);
+    var tm0 = ((totalMonths % 12) + 12) % 12;
+    return formatDateYMD(ty, tm0, bd);
+  }
+
+  function getTodayStr() {
+    var now = new Date();
+    return formatDateYMD(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+
+  function getUpcomingMilestonesForBaby(dobStr, limitCount) {
+    var todayStr = getTodayStr();
+    var upcoming = [];
+    for (var i = 0; i < MILESTONES.length; i++) {
+      var ms = MILESTONES[i];
+      var mDate = getMilestoneDateStr(dobStr, ms.months);
+      if (mDate && mDate >= todayStr) {
+        upcoming.push({ label: ms.label, date: mDate });
+        if (limitCount && upcoming.length >= limitCount) break;
+      }
+    }
+    return upcoming;
+  }
+
+  function getDefaultNextMonth25() {
+    var now = new Date();
+    var nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 25);
+    return formatDateYMD(nextMonth.getFullYear(), nextMonth.getMonth(), nextMonth.getDate());
+  }
+
+  function initMilestoneDateInput() {
+    var el = document.getElementById("milestoneTargetDate");
+    if (el && !el.value) {
+      el.value = getDefaultNextMonth25();
+    }
+  }
+
+  function getCompletedMonthsOnDate(dobStr, targetStr) {
+    if (!dobStr || !targetStr) return null;
+    var dobParts = dobStr.split("-");
+    var tgtParts = targetStr.split("-");
+    if (dobParts.length !== 3 || tgtParts.length !== 3) return null;
+    var by = parseInt(dobParts[0], 10);
+    var bm = parseInt(dobParts[1], 10);
+    var bd = parseInt(dobParts[2], 10);
+    var ty = parseInt(tgtParts[0], 10);
+    var tm = parseInt(tgtParts[1], 10);
+    var td = parseInt(tgtParts[2], 10);
+    var months = (ty - by) * 12 + (tm - bm);
+    var lastDayOfTargetMonth = new Date(ty, tm, 0).getDate();
+    var effectiveBirthDay = Math.min(bd, lastDayOfTargetMonth);
+    if (td < effectiveBirthDay) months -= 1;
+    return months;
+  }
+
+  function renderMilestoneClusters() {
+    initMilestoneDateInput();
+    var container = document.getElementById("milestoneClustersContainer");
+    if (!container) return;
+    var targetDate = document.getElementById("milestoneTargetDate").value;
+    var filterVal = document.getElementById("milestoneFilter").value;
+    if (!targetDate) {
+      container.innerHTML = "<p style='font-size:13px;'>සායන දිනයක් තෝරන්න.</p>";
+      return;
+    }
+    var grouped = {};
+    for (var m = 0; m < MILESTONES.length; m++) grouped[MILESTONES[m].months] = [];
+    for (var i = 0; i < babies.length; i++) {
+      var b = babies[i];
+      var completedM = getCompletedMonthsOnDate(b.dob, targetDate);
+      if (completedM !== null && grouped.hasOwnProperty(completedM)) {
+        grouped[completedM].push(b);
+      }
+    }
+    var html = "";
+    var totalMatched = 0;
+    for (var k = 0; k < MILESTONES.length; k++) {
+      var ms = MILESTONES[k];
+      if (filterVal !== "ALL" && String(ms.months) !== filterVal) continue;
+      var list = grouped[ms.months];
+      if (list && list.length > 0) {
+        totalMatched += list.length;
+        html += '<div class="cluster-card">';
+        html += '<div class="cluster-title">' + ms.label + ' සම්පූර්ණ වන ළමයින් (' + list.length + ')</div>';
+        for (var c = 0; c < list.length; c++) {
+          var child = list[c];
+          html += '<div class="cluster-child">• <strong>' + child.name + '</strong> (මව: ' + child.mother + ' | උපන් දිනය: ' + child.dob + ')</div>';
+        }
+        html += '</div>';
+      }
+    }
+    if (!html) {
+      html = '<p style="font-size:13px; margin:6px 0 0 0; color:#37474f;"><strong>' + targetDate + '</strong> දිනට තෝරාගත් වයස් කුලකයට අයත් ළමයින් හමු නොවීය.</p>';
+    } else {
+      html = '<div style="font-size:12.5px; color:#004d40; margin-top:6px;"><strong>' + targetDate + '</strong> දිනට සම්පූර්ණ වන ළමයින්: <strong>' + totalMatched + '</strong></div>' + html;
+    }
+    container.innerHTML = html;
+  }
+
+  function loadData() {
+    try {
+      var m = getStore("smart_phm_mothers");
+      var b = getStore("smart_phm_babies");
+      var p = getStore("smart_phm_pin");
+      if (m) mothers = JSON.parse(m);
+      if (b) babies = JSON.parse(b);
+      if (p) savedPin = p;
+    } catch (e) {}
+  }
+
+  function saveData() {
+    try {
+      setStore("smart_phm_mothers", JSON.stringify(mothers));
+      setStore("smart_phm_babies", JSON.stringify(babies));
+      if (savedPin) setStore("smart_phm_pin", savedPin);
+      else remStore("smart_phm_pin");
+    } catch (e) {}
+  }
+
+  function updatePinStatusText() {
+    var el = document.getElementById("pinStatusText");
+    if (el) el.innerText = savedPin ? "තත්ත්වය: PIN Lock සක්‍රීයයි." : "තත්ත්වය: දැනට PIN Lock සකසා නැත.";
+  }
+
+  function togglePinPanel() {
+    updatePinStatusText();
+    var panel = document.getElementById("pinPanel");
+    panel.style.display = (panel.style.display === "none") ? "block" : "none";
+  }
+
+  function saveNewPin() {
+    var pin = document.getElementById("newPinInput").value.trim();
+    if (pin.length < 4) {
+      alert("කරුණාකර අවම ඉලක්කම් 4 ක PIN අංකයක් ඇතුළත් කරන්න.");
+      return;
+    }
+    savedPin = pin;
+    saveData();
+    document.getElementById("newPinInput").value = "";
+    updatePinStatusText();
+    alert("PIN මුරපදය සුරැකුණා!");
+  }
+
+  function clearPin() {
+    if (!savedPin) { alert("PIN මුරපදයක් සකසා නැත."); return; }
+    if (confirm("PIN Lock ඉවත් කිරීමට අවශ්‍යද?")) {
+      savedPin = "";
+      saveData();
+      updatePinStatusText();
+      alert("PIN Lock ඉවත් කරන ලදී.");
+    }
+  }
+
+  function lockAppNow() {
+    if (!savedPin) { alert("පළමුව 'PIN සැකසුම්' හරහා PIN අංකයක් සකසන්න."); return; }
+    document.getElementById("mainApp").style.display = "none";
+    document.getElementById("lockScreen").style.display = "block";
+    document.getElementById("unlockPinInput").value = "";
+    document.getElementById("lockMsg").innerText = "";
+  }
+
+  function unlockApp() {
+    var entered = document.getElementById("unlockPinInput").value.trim();
+    if (entered === savedPin) {
+      document.getElementById("lockScreen").style.display = "none";
+      document.getElementById("mainApp").style.display = "block";
+      renderAll();
+    } else {
+      document.getElementById("lockMsg").innerText = "PIN මුරපදය වැරදියි. නැවත උත්සාහ කරන්න.";
+    }
+  }
+
+  function checkInitialLock() {
+    if (savedPin) {
+      document.getElementById("mainApp").style.display = "none";
+      document.getElementById("lockScreen").style.display = "block";
+    } else {
+      document.getElementById("lockScreen").style.display = "none";
+      document.getElementById("mainApp").style.display = "block";
+    }
+  }
+
+  function exportBackupJSON() {
+    var backupObj = {
+      appName: "Smart PHM",
+      exportedAt: new Date().toISOString(),
+      mothers: mothers,
+      babies: babies,
+      pin: savedPin || ""
+    };
+    var blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: "application/json;charset=utf-8;" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "smart_phm_backup_" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function triggerRestore() {
+    document.getElementById("restoreFileInput").click();
+  }
+
+  function handleRestoreFile(event) {
+    var file = event.target.files && event.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(
